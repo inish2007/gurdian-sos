@@ -11,7 +11,13 @@ export type Vitals = {
   bp: string;
 };
 
-export type Contact = { name: string; relation: string; phone: string };
+export type Contact = {
+  id?: string;
+  name: string;
+  relation: string;
+  phone: string;
+  isPrimary?: boolean;
+};
 
 export type Profile = {
   name: string;
@@ -42,12 +48,17 @@ type Guardian = {
   reportSymptom: (symptom: string) => void;
   lastEvent: string | null;
   profile: Profile;
-  setProfile: (p: Profile) => void;
+  setProfile: (p: Profile | ((prev: Profile) => Profile)) => void;
+  addContact: (contact: Contact) => void;
+  editContact: (index: number, contact: Contact) => void;
+  deleteContact: (index: number) => void;
+  setPrimaryContact: (index: number) => void;
+  resetDefaultContacts: () => void;
 };
 
 const GuardianContext = createContext<Guardian | null>(null);
 
-const defaultProfile: Profile = {
+export const defaultProfile: Profile = {
   name: "Anita Rao",
   age: 68,
   bloodGroup: "O+",
@@ -55,15 +66,103 @@ const defaultProfile: Profile = {
   medications: ["Metformin 500mg — 2x daily", "Amlodipine 5mg — morning", "Vitamin D — weekly"],
   notes: "Allergic to penicillin. Uses walking stick outdoors.",
   contacts: [
-    { name: "Ravi Rao", relation: "Son", phone: "+91 98765 43210" },
-    { name: "Dr. Mehta", relation: "Family physician", phone: "+91 98111 22334" },
-    { name: "City Care Hospital", relation: "Hospital", phone: "+91 44 4000 1000" },
+    { id: "c_1", name: "Ravi Rao", relation: "Primary Caregiver (Son)", phone: "+91 98765 43210", isPrimary: true },
+    { id: "c_2", name: "Dr. Ramesh Mehta", relation: "Family Physician", phone: "+91 98111 22334" },
+    { id: "c_3", name: "Nurse Maya (ASHA)", relation: "Community Health Responder", phone: "+91 98222 33445" },
+    { id: "c_4", name: "City Care Emergency & Trauma", relation: "Hospital Dispatch", phone: "+91 44 4000 1000" },
   ],
 };
 
 export function GuardianProvider({ children }: { children: React.ReactNode }) {
   const [mode, setMode] = useState<Mode>("elderly");
-  const [profile, setProfile] = useState<Profile>(defaultProfile);
+  const [profile, setProfileState] = useState<Profile>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const saved = localStorage.getItem("guardian_profile");
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && Array.isArray(parsed.contacts)) {
+            return parsed;
+          }
+        }
+      } catch {
+        // ignore parse errors
+      }
+    }
+    return defaultProfile;
+  });
+
+  const setProfile = useCallback((p: Profile | ((prev: Profile) => Profile)) => {
+    setProfileState((prev) => {
+      const next = typeof p === "function" ? p(prev) : p;
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.setItem("guardian_profile", JSON.stringify(next));
+        } catch {
+          // ignore storage errors
+        }
+      }
+      return next;
+    });
+  }, []);
+
+  const addContact = useCallback((contact: Contact) => {
+    setProfile((prev) => {
+      const newContact = {
+        ...contact,
+        id: contact.id || `c_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+      };
+      let contacts = [...prev.contacts];
+      if (newContact.isPrimary || contacts.length === 0) {
+        newContact.isPrimary = true;
+        contacts = [newContact, ...contacts.map((c) => ({ ...c, isPrimary: false }))];
+      } else {
+        contacts.push(newContact);
+      }
+      return { ...prev, contacts };
+    });
+  }, [setProfile]);
+
+  const editContact = useCallback((index: number, updated: Contact) => {
+    setProfile((prev) => {
+      let contacts = [...prev.contacts];
+      if (index < 0 || index >= contacts.length) return prev;
+      if (updated.isPrimary) {
+        contacts = contacts.map((c, i) => (i === index ? { ...updated, isPrimary: true } : { ...c, isPrimary: false }));
+        const [moved] = contacts.splice(index, 1);
+        contacts.unshift(moved);
+      } else {
+        contacts[index] = updated;
+      }
+      return { ...prev, contacts };
+    });
+  }, [setProfile]);
+
+  const deleteContact = useCallback((index: number) => {
+    setProfile((prev) => {
+      const contacts = prev.contacts.filter((_, i) => i !== index);
+      if (contacts.length > 0 && !contacts.some((c) => c.isPrimary)) {
+        contacts[0].isPrimary = true;
+      }
+      return { ...prev, contacts };
+    });
+  }, [setProfile]);
+
+  const setPrimaryContact = useCallback((index: number) => {
+    setProfile((prev) => {
+      if (index < 0 || index >= prev.contacts.length) return prev;
+      const target = { ...prev.contacts[index], isPrimary: true };
+      const rest = prev.contacts
+        .filter((_, i) => i !== index)
+        .map((c) => ({ ...c, isPrimary: false }));
+      return { ...prev, contacts: [target, ...rest] };
+    });
+  }, [setProfile]);
+
+  const resetDefaultContacts = useCallback(() => {
+    setProfile((prev) => ({ ...prev, contacts: defaultProfile.contacts }));
+  }, [setProfile]);
+
   const [vitals, setVitals] = useState<Vitals>({
     heartRate: 78,
     steps: 2140,
@@ -232,6 +331,11 @@ export function GuardianProvider({ children }: { children: React.ReactNode }) {
       lastEvent,
       profile,
       setProfile,
+      addContact,
+      editContact,
+      deleteContact,
+      setPrimaryContact,
+      resetDefaultContacts,
     }),
     [
       mode,
@@ -251,6 +355,12 @@ export function GuardianProvider({ children }: { children: React.ReactNode }) {
       reportSymptom,
       lastEvent,
       profile,
+      setProfile,
+      addContact,
+      editContact,
+      deleteContact,
+      setPrimaryContact,
+      resetDefaultContacts,
     ],
   );
 
