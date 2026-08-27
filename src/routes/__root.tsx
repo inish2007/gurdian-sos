@@ -88,14 +88,27 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:title", content: "AI Guardian — Elderly & Pregnancy Safety" },
       {
         property: "og:description",
-        content: "Choose Elderly Care or Pregnancy Care. AI Guardian watches vitals, detects risk and escalates when there's no response.",
+        content:
+          "Choose Elderly Care or Pregnancy Care. AI Guardian watches vitals, detects risk and escalates when there's no response.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "AI Guardian — Elderly & Pregnancy Safety" },
-      { name: "twitter:description", content: "Choose Elderly Care or Pregnancy Care. AI Guardian watches vitals, detects risk and escalates when there's no response." },
-      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/3c161ffecafc5abbdc4a3c349a463a99/id-preview-7a754f18--b173a18f-1569-4f55-bc59-c68da4069523.lovable.app-1786893280839.png" },
-      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/3c161ffecafc5abbdc4a3c349a463a99/id-preview-7a754f18--b173a18f-1569-4f55-bc59-c68da4069523.lovable.app-1786893280839.png" },
+      {
+        name: "twitter:description",
+        content:
+          "Choose Elderly Care or Pregnancy Care. AI Guardian watches vitals, detects risk and escalates when there's no response.",
+      },
+      {
+        property: "og:image",
+        content:
+          "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/3c161ffecafc5abbdc4a3c349a463a99/id-preview-7a754f18--b173a18f-1569-4f55-bc59-c68da4069523.lovable.app-1786893280839.png",
+      },
+      {
+        name: "twitter:image",
+        content:
+          "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/3c161ffecafc5abbdc4a3c349a463a99/id-preview-7a754f18--b173a18f-1569-4f55-bc59-c68da4069523.lovable.app-1786893280839.png",
+      },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
@@ -142,4 +155,3 @@ function RootComponent() {
     </QueryClientProvider>
   );
 }
-

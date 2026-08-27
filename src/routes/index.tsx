@@ -15,7 +15,8 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: "AI Guardian — Elderly & Pregnancy Safety" },
       {
         property: "og:description",
-        content: "Choose Elderly Care or Pregnancy Care. AI Guardian watches vitals, detects risk and escalates when there's no response.",
+        content:
+          "Choose Elderly Care or Pregnancy Care. AI Guardian watches vitals, detects risk and escalates when there's no response.",
       },
     ],
   }),

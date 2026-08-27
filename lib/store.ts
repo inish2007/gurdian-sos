@@ -1,9 +1,13 @@
 export type AlertLifecycleState =
   | "ALERT_CREATED"
+  | "LOCAL"
   | "DELIVERY_PENDING"
+  | "RELAYING"
   | "RELAYING/UPLOADING"
+  | "GATEWAY_RECEIVED"
   | "BACKEND_RECEIVED"
   | "CAREGIVER_NOTIFIED"
+  | "WAITING_FOR_CONNECTIVITY"
   | "ACKNOWLEDGED"
   | "RESOLVED";
 
@@ -55,6 +59,8 @@ export interface Alert {
   urgency: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
   risk_score: number;
   status: AlertLifecycleState;
+  delivery_mode?: "INTERNET" | "BLE_MESH" | undefined;
+  delivery_status_summary?: string | undefined;
   vitals?:
     | {
         heart_rate?: number | undefined;
@@ -118,6 +124,8 @@ class AlertStore {
       urgency: payload.urgency ?? "HIGH",
       risk_score: payload.risk_score !== undefined ? payload.risk_score : 95,
       status: initialStatus,
+      delivery_mode: payload.delivery_mode,
+      delivery_status_summary: payload.delivery_status_summary,
       vitals: payload.vitals ?? {
         heart_rate: 124,
         spo2: 89,

@@ -107,11 +107,7 @@ function EmergencyStatus() {
                 </p>
               </div>
               <span className="text-xs font-semibold text-brown-light">
-                {alertActive && notified
-                  ? "Notified"
-                  : alertActive
-                    ? `Step ${i + 1}`
-                    : "Standby"}
+                {alertActive && notified ? "Notified" : alertActive ? `Step ${i + 1}` : "Standby"}
               </span>
             </li>
           ))}

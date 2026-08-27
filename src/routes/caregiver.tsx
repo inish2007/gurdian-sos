@@ -14,6 +14,8 @@ import {
   Sparkles,
   Shield,
   History,
+  AlertOctagon,
+  WifiOff,
 } from "lucide-react";
 import type { Alert } from "@/lib/store";
 
@@ -39,14 +41,12 @@ export function CaregiverDashboard() {
   // Poll alerts every 1.5s
   const fetchAlerts = useCallback(async () => {
     try {
-      // In SSR or browser, fetch from API or direct store fallback
       const res = await fetch("/api/alerts");
       if (res.ok) {
         const data = (await res.json()) as Alert[];
         setAlerts(data);
       }
     } catch {
-      // If direct fetch fails, fallback to importing store in-memory if available
       try {
         const { store } = await import("@/lib/store");
         setAlerts(store.getAllAlerts());
@@ -67,6 +67,7 @@ export function CaregiverDashboard() {
   // Active alert is the latest one that is not yet RESOLVED
   const activeAlert = alerts.find((a) => a.status !== "RESOLVED") ?? alerts[0];
   const isCurrentlyActive = activeAlert && activeAlert.status !== "RESOLVED";
+  const isWaitingForConnectivity = activeAlert?.status === "WAITING_FOR_CONNECTIVITY";
 
   // Action handlers
   const handleAcknowledge = async (alertId: string) => {
@@ -158,7 +159,7 @@ export function CaregiverDashboard() {
         }),
       });
       if (res.ok) {
-        setActionFeedback("🚨 Fake emergency triggered! Auto-advancing lifecycle...");
+        setActionFeedback("🚨 Fake emergency triggered! Advancing lifecycle...");
         fetchAlerts();
       }
     } catch (err) {
@@ -171,15 +172,20 @@ export function CaregiverDashboard() {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "ALERT_CREATED":
+      case "LOCAL":
         return "bg-blue-500/10 text-blue-700 border-blue-200 dark:text-blue-400";
       case "DELIVERY_PENDING":
+      case "RELAYING":
         return "bg-amber-500/10 text-amber-700 border-amber-200 dark:text-amber-400";
       case "RELAYING/UPLOADING":
+      case "GATEWAY_RECEIVED":
         return "bg-sky-500/10 text-sky-700 border-sky-200 dark:text-sky-400";
       case "BACKEND_RECEIVED":
         return "bg-purple-500/10 text-purple-700 border-purple-200 dark:text-purple-400";
       case "CAREGIVER_NOTIFIED":
         return "bg-destructive/15 text-destructive border-destructive/30 animate-pulse font-bold";
+      case "WAITING_FOR_CONNECTIVITY":
+        return "bg-amber-600/15 text-amber-700 border-amber-400 dark:text-amber-300 font-bold animate-pulse";
       case "ACKNOWLEDGED":
         return "bg-emerald-500/10 text-emerald-700 border-emerald-200 dark:text-emerald-400 font-semibold";
       case "RESOLVED":
@@ -203,14 +209,22 @@ export function CaregiverDashboard() {
           <h1 className="text-2xl font-bold tracking-tight text-foreground">Caregiver Dashboard</h1>
         </div>
 
-        <button
-          onClick={triggerFakeEmergency}
-          disabled={isTriggering}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-destructive px-4 py-2.5 text-xs font-bold text-destructive-foreground shadow-sm transition hover:opacity-90 active:scale-95 disabled:opacity-50"
-        >
-          <Sparkles className="size-4" />
-          {isTriggering ? "Triggering..." : "🚨 Trigger Fake Emergency (B1 Test)"}
-        </button>
+        <div className="flex items-center gap-2">
+          <a
+            href="/dev"
+            className="inline-flex items-center justify-center rounded-xl bg-secondary border border-border px-3.5 py-2.5 text-xs font-semibold text-foreground hover:bg-secondary/80"
+          >
+            Dev Panel
+          </a>
+          <button
+            onClick={triggerFakeEmergency}
+            disabled={isTriggering}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-destructive px-4 py-2.5 text-xs font-bold text-destructive-foreground shadow-sm transition hover:opacity-90 active:scale-95 disabled:opacity-50"
+          >
+            <Sparkles className="size-4" />
+            {isTriggering ? "Triggering..." : "🚨 Trigger Fake Emergency (B1 Test)"}
+          </button>
+        </div>
       </div>
 
       {/* Action Toast / Feedback Banner */}
@@ -233,6 +247,26 @@ export function CaregiverDashboard() {
         </div>
       ) : isCurrentlyActive ? (
         <div className="space-y-6">
+          {/* Waiting for Connectivity Warning Banner (CLAUDE.md §6b honesty rule) */}
+          {isWaitingForConnectivity && (
+            <div className="rounded-2xl border-2 border-amber-500/50 bg-amber-500/10 p-4 text-amber-900 dark:text-amber-200 flex items-start gap-3">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-300">
+                <WifiOff className="size-5" />
+              </span>
+              <div>
+                <h3 className="text-sm font-bold flex items-center gap-2">
+                  <AlertOctagon className="size-4 text-amber-600" />
+                  Waiting for connectivity — Relay 2 Unavailable
+                </h3>
+                <p className="mt-1 text-xs opacity-90">
+                  Internet is offline and the multi-hop BLE mesh route is blocked at Relay 2. The
+                  emergency packet remains safely stored in the local outbox on the patient device
+                  and will auto-forward when a mesh peer or gateway comes into range.
+                </p>
+              </div>
+            </div>
+          )}
+
           {/* Active Emergency Card */}
           <div className="overflow-hidden rounded-3xl border-2 border-destructive/40 bg-card shadow-[var(--shadow-lift)]">
             <div className="bg-destructive px-6 py-4 text-destructive-foreground flex flex-wrap items-center justify-between gap-3">
@@ -242,7 +276,10 @@ export function CaregiverDashboard() {
                 </span>
                 <div>
                   <h2 className="text-lg font-bold">🔴 Active Emergency Alert</h2>
-                  <p className="text-xs opacity-90">ID: {activeAlert.alert_id}</p>
+                  <p className="text-xs opacity-90">
+                    ID: {activeAlert.alert_id}{" "}
+                    {activeAlert.delivery_mode ? `• Mode: ${activeAlert.delivery_mode}` : ""}
+                  </p>
                 </div>
               </div>
               <span
@@ -340,14 +377,23 @@ export function CaregiverDashboard() {
 
               {/* Delivery Path Checklist (§7) */}
               <div className="rounded-2xl bg-secondary/40 border border-border p-4">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2 mb-3">
-                  <Radio className="size-3.5 text-primary" /> Delivery Path Checklist (§7)
-                </h3>
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+                    <Radio className="size-3.5 text-primary" /> Delivery Path Checklist (§7)
+                  </h3>
+                  {activeAlert.delivery_mode && (
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-secondary border border-border">
+                      Transport: {activeAlert.delivery_mode}
+                    </span>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
                   {(
                     activeAlert.delivery_path ?? [
                       { node: "Patient Device", status: "success" },
                       { node: "Relay 1", status: "pending" },
+                      { node: "Relay 2", status: "pending" },
                       { node: "Gateway", status: "pending" },
                       { node: "Backend", status: "pending" },
                       { node: "Caregiver Notification", status: "pending" },
@@ -366,7 +412,7 @@ export function CaregiverDashboard() {
                               ? "bg-muted border-border text-muted-foreground"
                               : isPending
                                 ? "bg-amber-500/10 border-amber-300 text-amber-800 dark:text-amber-300"
-                                : "bg-destructive/10 border-destructive text-destructive"
+                                : "bg-destructive/15 border-destructive text-destructive font-bold"
                         }`}
                       >
                         <span className="truncate">{node.node}</span>
@@ -377,8 +423,8 @@ export function CaregiverDashboard() {
                             : isSkipped
                               ? "Direct"
                               : isPending
-                                ? "Waiting..."
-                                : "Failed ✕"}
+                                ? (node.detail ?? "Waiting...")
+                                : "✕ Unavailable"}
                         </span>
                       </div>
                     );

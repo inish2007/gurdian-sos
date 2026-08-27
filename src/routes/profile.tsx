@@ -84,7 +84,10 @@ function ProfileScreen() {
                 <p className="text-sm font-semibold">{c.name}</p>
                 <p className="text-xs text-muted-foreground">{c.relation}</p>
               </div>
-              <a href={`tel:${c.phone.replace(/\s/g, "")}`} className="text-sm font-semibold text-primary">
+              <a
+                href={`tel:${c.phone.replace(/\s/g, "")}`}
+                className="text-sm font-semibold text-primary"
+              >
                 {c.phone}
               </a>
             </li>
