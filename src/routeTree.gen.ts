@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CaregiverRouteImport } from './routes/caregiver'
 import { Route as ElderlyRouteImport } from './routes/elderly'
 import { Route as EmergencyRouteImport } from './routes/emergency'
 import { Route as PregnancyRouteImport } from './routes/pregnancy'
@@ -18,6 +19,11 @@ import { Route as ProfileRouteImport } from './routes/profile'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CaregiverRoute = CaregiverRouteImport.update({
+  id: '/caregiver',
+  path: '/caregiver',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ElderlyRoute = ElderlyRouteImport.update({
@@ -43,6 +49,7 @@ const ProfileRoute = ProfileRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/caregiver': typeof CaregiverRoute
   '/elderly': typeof ElderlyRoute
   '/emergency': typeof EmergencyRoute
   '/pregnancy': typeof PregnancyRoute
@@ -50,6 +57,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/caregiver': typeof CaregiverRoute
   '/elderly': typeof ElderlyRoute
   '/emergency': typeof EmergencyRoute
   '/pregnancy': typeof PregnancyRoute
@@ -58,6 +66,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/caregiver': typeof CaregiverRoute
   '/elderly': typeof ElderlyRoute
   '/emergency': typeof EmergencyRoute
   '/pregnancy': typeof PregnancyRoute
@@ -65,14 +74,23 @@ export interface FileRoutesById {
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/elderly' | '/emergency' | '/pregnancy' | '/profile'
+  fullPaths:
+    '/' | '/caregiver' | '/elderly' | '/emergency' | '/pregnancy' | '/profile'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/elderly' | '/emergency' | '/pregnancy' | '/profile'
-  id: '__root__' | '/' | '/elderly' | '/emergency' | '/pregnancy' | '/profile'
+  to: '/' | '/caregiver' | '/elderly' | '/emergency' | '/pregnancy' | '/profile'
+  id:
+    | '__root__'
+    | '/'
+    | '/caregiver'
+    | '/elderly'
+    | '/emergency'
+    | '/pregnancy'
+    | '/profile'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CaregiverRoute: typeof CaregiverRoute
   ElderlyRoute: typeof ElderlyRoute
   EmergencyRoute: typeof EmergencyRoute
   PregnancyRoute: typeof PregnancyRoute
@@ -86,6 +104,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/caregiver': {
+      id: '/caregiver'
+      path: '/caregiver'
+      fullPath: '/caregiver'
+      preLoaderRoute: typeof CaregiverRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/elderly': {
@@ -121,6 +146,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CaregiverRoute: CaregiverRoute,
   ElderlyRoute: ElderlyRoute,
   EmergencyRoute: EmergencyRoute,
   PregnancyRoute: PregnancyRoute,

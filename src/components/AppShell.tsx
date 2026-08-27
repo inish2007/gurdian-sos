@@ -7,6 +7,7 @@ const nav = [
   { to: "/elderly", label: "Elderly", icon: Activity },
   { to: "/pregnancy", label: "Pregnancy", icon: Baby },
   { to: "/emergency", label: "Emergency", icon: ShieldAlert },
+  { to: "/caregiver", label: "Caregiver", icon: HeartPulse },
   { to: "/profile", label: "Profile", icon: User },
 ];
 
