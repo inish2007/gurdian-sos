@@ -130,6 +130,25 @@ export interface CaregiverAlertDetailModel {
     metadata: Record<string, unknown>;
     occurred_at: string;
   }>;
+  medications: {
+    schedules: Array<{
+      id: string;
+      name: string;
+      dosage: string;
+      times: string[];
+      timezone: string;
+      active: boolean;
+      critical: boolean;
+    }>;
+    recent_doses: Array<{
+      id: string;
+      schedule_id: string;
+      scheduled_for: string;
+      status: string;
+      responded_at: string | null;
+      source: string;
+    }>;
+  };
 }
 
 /**
@@ -283,6 +302,25 @@ export function buildCaregiverAlertDetail(alert: AlertRecord): CaregiverAlertDet
       metadata: t.metadata,
       occurred_at: t.occurred_at,
     })),
+    medications: {
+      schedules: db.listMedicationsByUser(alert.user_id).map((m) => ({
+        id: m.id,
+        name: m.name,
+        dosage: m.dosage,
+        times: m.times,
+        timezone: m.timezone,
+        active: m.active,
+        critical: m.critical,
+      })),
+      recent_doses: db.listMedicationDosesByUser(alert.user_id, 20).map((d) => ({
+        id: d.id,
+        schedule_id: d.schedule_id,
+        scheduled_for: d.scheduled_for,
+        status: d.status,
+        responded_at: d.responded_at ?? null,
+        source: d.source,
+      })),
+    },
   };
 }
 

@@ -129,8 +129,10 @@ export function GuardianProvider({ children }: { children: React.ReactNode }) {
       if (index < 0 || index >= contacts.length) return prev;
       if (updated.isPrimary) {
         contacts = contacts.map((c, i) => (i === index ? { ...updated, isPrimary: true } : { ...c, isPrimary: false }));
-        const [moved] = contacts.splice(index, 1);
-        contacts.unshift(moved);
+        const moved = contacts.splice(index, 1)[0];
+        if (moved) {
+          contacts.unshift(moved);
+        }
       } else {
         contacts[index] = updated;
       }
@@ -142,7 +144,10 @@ export function GuardianProvider({ children }: { children: React.ReactNode }) {
     setProfile((prev) => {
       const contacts = prev.contacts.filter((_, i) => i !== index);
       if (contacts.length > 0 && !contacts.some((c) => c.isPrimary)) {
-        contacts[0].isPrimary = true;
+        const first = contacts[0];
+        if (first) {
+          contacts[0] = { ...first, isPrimary: true };
+        }
       }
       return { ...prev, contacts };
     });
@@ -151,8 +156,10 @@ export function GuardianProvider({ children }: { children: React.ReactNode }) {
   const setPrimaryContact = useCallback((index: number) => {
     setProfile((prev) => {
       if (index < 0 || index >= prev.contacts.length) return prev;
-      const target = { ...prev.contacts[index], isPrimary: true };
-      const rest = prev.contacts
+      const current = prev.contacts[index];
+      if (!current) return prev;
+      const target: Contact = { ...current, isPrimary: true };
+      const rest: Contact[] = prev.contacts
         .filter((_, i) => i !== index)
         .map((c) => ({ ...c, isPrimary: false }));
       return { ...prev, contacts: [target, ...rest] };

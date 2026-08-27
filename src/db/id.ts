@@ -10,7 +10,9 @@ export type IdPrefix =
   | "act" // Alert action
   | "del" // Delivery attempt
   | "tml" // Timeline / audit entry
-  | "idm"; // Idempotency record
+  | "idm" // Idempotency record
+  | "med" // Medication schedule
+  | "dos"; // Medication dose event
 
 /**
  * Generates a stable, sortable, prefixed ID (e.g., usr_01jk47m..., evt_01jk47m...).

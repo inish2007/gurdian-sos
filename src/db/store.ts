@@ -9,6 +9,8 @@ import type {
   DeliveryAttemptRecord,
   TimelineEntryRecord,
   IdempotencyKeyRecord,
+  MedicationRecord,
+  MedicationDoseRecord,
 } from "./schema";
 import { generatePrefixedId } from "./id";
 
@@ -28,6 +30,8 @@ export class MemoryDatabase {
   public deliveryAttempts = new Map<string, DeliveryAttemptRecord>();
   public timelineEntries = new Map<string, TimelineEntryRecord>();
   public idempotencyKeys = new Map<string, IdempotencyKeyRecord>();
+  public medications = new Map<string, MedicationRecord>();
+  public medicationDoses = new Map<string, MedicationDoseRecord>();
 
   constructor() {
     this.seedDemoData();
@@ -45,6 +49,8 @@ export class MemoryDatabase {
     this.deliveryAttempts.clear();
     this.timelineEntries.clear();
     this.idempotencyKeys.clear();
+    this.medications.clear();
+    this.medicationDoses.clear();
     this.seedDemoData();
   }
 
@@ -336,6 +342,79 @@ export class MemoryDatabase {
     });
     return true; // Newly set
   }
+
+  // --- Medications ---
+  public getMedication(id: string): MedicationRecord | undefined {
+    return this.medications.get(id);
+  }
+
+  public listMedicationsByUser(userId: string): MedicationRecord[] {
+    return Array.from(this.medications.values())
+      .filter((med) => med.user_id === userId)
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+  }
+
+  public createMedication(
+    med: Omit<MedicationRecord, "id" | "created_at" | "updated_at"> & { id?: string }
+  ): MedicationRecord {
+    const id = med.id ?? generatePrefixedId("med");
+    const now = new Date().toISOString();
+    const record: MedicationRecord = {
+      ...med,
+      id,
+      created_at: now,
+      updated_at: now,
+    };
+    this.medications.set(id, record);
+    return record;
+  }
+
+  public updateMedication(id: string, updates: Partial<MedicationRecord>): MedicationRecord | undefined {
+    const existing = this.medications.get(id);
+    if (!existing) return undefined;
+    const updated: MedicationRecord = {
+      ...existing,
+      ...updates,
+      id: existing.id,
+      user_id: existing.user_id,
+      updated_at: new Date().toISOString(),
+    };
+    this.medications.set(id, updated);
+    return updated;
+  }
+
+  public deleteMedication(id: string): boolean {
+    return this.medications.delete(id);
+  }
+
+  // --- Medication Doses ---
+  public createMedicationDose(
+    dose: Omit<MedicationDoseRecord, "id" | "created_at"> & { id?: string }
+  ): MedicationDoseRecord {
+    const id = dose.id ?? generatePrefixedId("dos");
+    const now = new Date().toISOString();
+    const record: MedicationDoseRecord = {
+      ...dose,
+      id,
+      created_at: now,
+    };
+    this.medicationDoses.set(id, record);
+    return record;
+  }
+
+  public listMedicationDosesBySchedule(scheduleId: string): MedicationDoseRecord[] {
+    return Array.from(this.medicationDoses.values())
+      .filter((d) => d.schedule_id === scheduleId)
+      .sort((a, b) => new Date(b.scheduled_for).getTime() - new Date(a.scheduled_for).getTime());
+  }
+
+  public listMedicationDosesByUser(userId: string, limit = 50): MedicationDoseRecord[] {
+    return Array.from(this.medicationDoses.values())
+      .filter((d) => d.user_id === userId)
+      .sort((a, b) => new Date(b.scheduled_for).getTime() - new Date(a.scheduled_for).getTime())
+      .slice(0, limit);
+  }
 }
 
 export const db = new MemoryDatabase();
+

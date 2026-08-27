@@ -27,6 +27,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { MedicationReminderPanel } from "@/components/MedicationReminderPanel";
 
 export const Route = createFileRoute("/profile")({
   head: () => ({
@@ -84,7 +85,6 @@ function ProfileScreen() {
   const [editBloodGroup, setEditBloodGroup] = useState("");
   const [editNotes, setEditNotes] = useState("");
   const [newCondition, setNewCondition] = useState("");
-  const [newMedication, setNewMedication] = useState("");
 
   const handleOpenAddContact = () => {
     setEditingIndex(null);
@@ -194,25 +194,6 @@ function ProfileScreen() {
       conditions: prev.conditions.filter((c) => c !== conditionToRemove),
     }));
     toast.info(`Removed condition "${conditionToRemove}"`);
-  };
-
-  const handleAddMedication = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newMedication.trim()) return;
-    setProfile((prev) => ({
-      ...prev,
-      medications: [...prev.medications, newMedication.trim()],
-    }));
-    setNewMedication("");
-    toast.success("Medication added");
-  };
-
-  const handleRemoveMedication = (medicationToRemove: string) => {
-    setProfile((prev) => ({
-      ...prev,
-      medications: prev.medications.filter((m) => m !== medicationToRemove),
-    }));
-    toast.info(`Removed medication`);
   };
 
   return (
@@ -425,44 +406,8 @@ function ProfileScreen() {
         </form>
       </section>
 
-      {/* Medications Section */}
-      <section className="card-soft p-5 sm:p-6">
-        <h2 className="flex items-center gap-2 text-base font-semibold text-brown">
-          <Pill className="size-4 text-primary" /> Active Medications &amp; Dosage
-        </h2>
-        <ul className="mt-3 space-y-2">
-          {profile.medications.map((m) => (
-            <li
-              key={m}
-              className="flex items-center justify-between rounded-xl bg-secondary/70 px-4 py-2.5 text-sm font-medium"
-            >
-              <span>{m}</span>
-              <button
-                onClick={() => handleRemoveMedication(m)}
-                className="text-muted-foreground hover:text-destructive text-sm"
-                title="Remove medication"
-              >
-                &times;
-              </button>
-            </li>
-          ))}
-        </ul>
-        <form onSubmit={handleAddMedication} className="mt-3 flex gap-2">
-          <input
-            type="text"
-            placeholder="Add medication (e.g. Aspirin 75mg — daily morning)..."
-            value={newMedication}
-            onChange={(e) => setNewMedication(e.target.value)}
-            className="flex-1 rounded-xl border border-input bg-background px-3.5 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-primary"
-          />
-          <button
-            type="submit"
-            className="inline-flex items-center gap-1 rounded-xl bg-secondary px-3 py-1.5 text-xs font-semibold text-primary transition hover:bg-primary hover:text-primary-foreground"
-          >
-            <Plus className="size-3.5" /> Add
-          </button>
-        </form>
-      </section>
+      {/* Medicine Reminders & Daily Schedule (CONTEXT.md §3 & §4B) */}
+      <MedicationReminderPanel userId="usr_12345" />
 
       {/* Notes for Responders */}
       <section className="card-soft p-5 sm:p-6">

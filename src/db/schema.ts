@@ -67,6 +67,7 @@ export type TimelineStage =
   | "ESCALATING"
   | "ACKNOWLEDGED"
   | "ACTION_PERFORMED"
+  | "MEDICATION_LOGGED"
   | "RESOLVED";
 
 // 1. Users
@@ -215,3 +216,33 @@ export interface IdempotencyKeyRecord {
   created_at: string;
   expires_at?: string | null;
 }
+
+// 11. Medication Schedules (CONTEXT.md §3)
+export type DoseStatus = "TAKEN" | "MISSED" | "SKIPPED" | "PENDING";
+export type DoseSource = "web" | "expo" | "voice";
+
+export interface MedicationRecord {
+  id: string; // med_...
+  user_id: string; // FK -> users.id
+  name: string;
+  dosage: string;
+  times: string[]; // e.g. ["08:00", "20:00"]
+  timezone: string; // e.g. "Asia/Kolkata"
+  active: boolean;
+  critical: boolean;
+  created_at: string; // UTC ISO-8601
+  updated_at: string;
+}
+
+// 12. Medication Dose Events (CONTEXT.md §3)
+export interface MedicationDoseRecord {
+  id: string; // dos_...
+  schedule_id: string; // FK -> medications.id
+  user_id: string; // FK -> users.id
+  scheduled_for: string; // UTC ISO-8601
+  status: DoseStatus;
+  responded_at?: string | null;
+  source: DoseSource;
+  created_at: string; // UTC ISO-8601
+}
+

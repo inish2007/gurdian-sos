@@ -15,6 +15,12 @@ import {
   handlePostAlertContactCaregiver,
 } from "./alerts/route";
 import { handlePostGatewayEvents } from "./gateway/route";
+import {
+  handleGetMedications,
+  handlePostMedication,
+  handlePatchMedication,
+  handlePostMedicationDose,
+} from "./medications/route";
 
 interface RouteDefinition {
   method: "GET" | "POST" | "PUT" | "DELETE" | "PATCH";
@@ -118,6 +124,38 @@ const routes: RouteDefinition[] = [
     pattern: /^\/api\/v1\/gateway\/(?:events|packets)\/?$/,
     paramNames: [],
     handler: handlePostGatewayEvents,
+  },
+
+  // Medications - List & Recent Doses
+  {
+    method: "GET",
+    pattern: /^\/api\/v1\/medications\/?$/,
+    paramNames: [],
+    handler: handleGetMedications,
+  },
+
+  // Medications - Create Schedule
+  {
+    method: "POST",
+    pattern: /^\/api\/v1\/medications\/?$/,
+    paramNames: [],
+    handler: handlePostMedication,
+  },
+
+  // Medications - Dose Response Logging (placed before :id patch so /:id/dose matches first)
+  {
+    method: "POST",
+    pattern: /^\/api\/v1\/medications\/([^/]+)\/dose\/?$/,
+    paramNames: ["id"],
+    handler: handlePostMedicationDose,
+  },
+
+  // Medications - Patch / Update Schedule
+  {
+    method: "PATCH",
+    pattern: /^\/api\/v1\/medications\/([^/]+)\/?$/,
+    paramNames: ["id"],
+    handler: handlePatchMedication,
   },
 ];
 

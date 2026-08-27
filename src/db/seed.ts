@@ -18,6 +18,8 @@ export interface SeedSummary {
   alertsCount: number;
   deliveryAttemptsCount: number;
   timelineEntriesCount: number;
+  medicationsCount: number;
+  medicationDosesCount: number;
 }
 
 /**
@@ -289,6 +291,60 @@ export function seedDemoData(targetDb: MemoryDatabase = db): SeedSummary {
     created_at: escalatedTimestamp,
   });
 
+  // --------------------------------------------------------------------------
+  // 8. Fictional Medication Schedules & Dose Logs (CONTEXT.md §3 & §4B)
+  // --------------------------------------------------------------------------
+  const med1Id = "med_demo_metformin";
+  targetDb.medications.set(med1Id, {
+    id: med1Id,
+    user_id: patientId,
+    name: "Metformin 500mg",
+    dosage: "500mg — 2x daily (morning & evening)",
+    times: ["08:00", "20:00"],
+    timezone: "Asia/Kolkata",
+    active: true,
+    critical: true,
+    created_at: seedTimestamp,
+    updated_at: seedTimestamp,
+  });
+
+  const med2Id = "med_demo_amlodipine";
+  targetDb.medications.set(med2Id, {
+    id: med2Id,
+    user_id: patientId,
+    name: "Amlodipine 5mg",
+    dosage: "5mg — daily morning",
+    times: ["09:00"],
+    timezone: "Asia/Kolkata",
+    active: true,
+    critical: false,
+    created_at: seedTimestamp,
+    updated_at: seedTimestamp,
+  });
+
+  // Seed sample dose event logs
+  targetDb.medicationDoses.set("dos_demo_01", {
+    id: "dos_demo_01",
+    schedule_id: med1Id,
+    user_id: patientId,
+    scheduled_for: "2026-08-27T08:00:00.000Z",
+    status: "TAKEN",
+    responded_at: "2026-08-27T08:04:12.000Z",
+    source: "web",
+    created_at: "2026-08-27T08:04:12.000Z",
+  });
+
+  targetDb.medicationDoses.set("dos_demo_02", {
+    id: "dos_demo_02",
+    schedule_id: med2Id,
+    user_id: patientId,
+    scheduled_for: "2026-08-27T09:00:00.000Z",
+    status: "TAKEN",
+    responded_at: "2026-08-27T09:01:45.000Z",
+    source: "web",
+    created_at: "2026-08-27T09:01:45.000Z",
+  });
+
   return {
     usersCount: targetDb.users.size,
     eventsCount: targetDb.events.size,
@@ -297,6 +353,8 @@ export function seedDemoData(targetDb: MemoryDatabase = db): SeedSummary {
     alertsCount: targetDb.alerts.size,
     deliveryAttemptsCount: targetDb.deliveryAttempts.size,
     timelineEntriesCount: targetDb.timelineEntries.size,
+    medicationsCount: targetDb.medications.size,
+    medicationDosesCount: targetDb.medicationDoses.size,
   };
 }
 
@@ -314,5 +372,7 @@ if (typeof process !== "undefined" && process.argv[1]?.endsWith("seed.ts")) {
   console.log(`  Alerts Seeded:            ${summary.alertsCount}`);
   console.log(`  Delivery Telemetry:       ${summary.deliveryAttemptsCount}`);
   console.log(`  Audit Timeline Entries:   ${summary.timelineEntriesCount}`);
+  console.log(`  Medication Schedules:     ${summary.medicationsCount}`);
+  console.log(`  Medication Dose Records:  ${summary.medicationDosesCount}`);
   console.log("=======================================================\n");
 }
